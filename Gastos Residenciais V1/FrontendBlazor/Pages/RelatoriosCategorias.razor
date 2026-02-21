@@ -1,0 +1,66 @@
+@page "/relatorios-categorias"
+
+<h2 class="page-title">Relatório de Totais por Categoria</h2>
+
+<div class="table-card">
+    @if (!string.IsNullOrEmpty(Erro))
+    {
+        <div class="erro">@Erro</div>
+    }
+    @if (Loading)
+    {
+        <LoadingSpinner Message="Carregando relatório..." />
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Categoria</th>
+                    <th style="text-align: right">Total Gasto</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linha in Linhas)
+                {
+                    <tr>
+                        <td>@linha.CategoriaNome</td>
+                        <td class="@(linha.TotalGasto > 0 ? "receita" : linha.TotalGasto < 0 ? "despesa" : "")" style="text-align: right; font-weight: bold">
+                            @Masks.FormatCurrency(linha.TotalGasto)
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td style="font-weight: bold">Total Geral</td>
+                    <td class="@(TotalGeral > 0 ? "receita" : TotalGeral < 0 ? "despesa" : "")" style="text-align: right; font-weight: bold">
+                        @Masks.FormatCurrency(TotalGeral)
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    }
+</div>
+
+@code {
+    private List<LinhaRelatorioCategoria> Linhas { get; set; } = new();
+    private string Erro = "";
+    private bool Loading = true;
+    private decimal TotalGeral => Linhas.Sum(l => l.TotalGasto);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Linhas = await Api.GetRelatorioCategoriasAsync();
+        }
+        catch
+        {
+            Erro = "Erro ao carregar relatório de categorias.";
+        }
+        Loading = false;
+    }
+
+    [Inject] private ApiService Api { get; set; } = null!;
+}

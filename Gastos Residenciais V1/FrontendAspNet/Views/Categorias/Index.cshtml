@@ -1,0 +1,109 @@
+@model CategoriasPageViewModel
+
+@{
+    ViewData["Title"] = "Categorias";
+}
+
+<h2 class="page-title">Gerenciar Categorias</h2>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+    <div class="alert alert-success" role="alert">@Model.SuccessMessage</div>
+}
+
+<section class="card section-card">
+    <div class="card-body">
+        <h3 class="section-subtitle">@(Model.Form.Id.HasValue ? "Editar Categoria" : "Nova Categoria")</h3>
+        <form asp-action="Salvar" method="post" class="row g-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Form.Id" />
+
+            <div class="col-md-8">
+                <label class="form-label" for="nome">Nome</label>
+                <input id="nome" name="Nome" type="text" class="form-control" value="@Model.Form.Nome" maxlength="50" required />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="tipo">Tipo</label>
+                <select id="tipo" name="Tipo" class="form-select">
+                    @if (Model.Form.Tipo == "Receita")
+                    {
+                        <option value="Despesa">Despesa</option>
+                        <option value="Receita" selected>Receita</option>
+                    }
+                    else
+                    {
+                        <option value="Despesa" selected>Despesa</option>
+                        <option value="Receita">Receita</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    @(Model.Form.Id.HasValue ? "Atualizar" : "Salvar")
+                </button>
+
+                @if (Model.Form.Id.HasValue)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar Edicao</a>
+                }
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card section-card mt-4">
+    <div class="card-body">
+        <h3 class="section-subtitle">Categorias Cadastradas</h3>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>Tipo</th>
+                        <th class="text-end">Acoes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Categorias.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">Nenhuma categoria cadastrada.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var categoria in Model.Categorias)
+                        {
+                            <tr>
+                                <td>@categoria.Id</td>
+                                <td><strong>@categoria.Nome</strong></td>
+                                <td>
+                                    <span class="badge @(categoria.Tipo == "Receita" ? "text-bg-success" : "text-bg-danger")">
+                                        @categoria.Tipo
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a asp-action="Index" asp-route-editId="@categoria.Id" class="btn btn-sm btn-outline-primary me-1">Editar</a>
+
+                                    <form asp-action="Excluir" method="post" class="d-inline" onsubmit="return confirm('Deseja excluir esta categoria?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@categoria.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

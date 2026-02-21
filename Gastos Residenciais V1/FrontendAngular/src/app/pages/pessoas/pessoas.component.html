@@ -1,0 +1,66 @@
+<div class="page">
+  <h2>Gerenciar Pessoas</h2>
+
+  <div class="form-card">
+    <h3>{{ editando ? 'Editar Pessoa' : 'Nova Pessoa' }}</h3>
+    @if (erro) {
+      <div class="erro">{{ erro }}</div>
+    }
+    <div class="input-group">
+      <label>Nome Completo</label>
+      <input type="text" placeholder="Ex: João Silva" [(ngModel)]="nome" maxlength="200" [disabled]="salvando" />
+    </div>
+    <div class="input-group">
+      <label>Idade</label>
+      <input type="number" placeholder="Ex: 25" [(ngModel)]="idade" [disabled]="salvando" />
+    </div>
+    <div class="button-group">
+      <button type="button" class="btn-primary" (click)="salvar()" [disabled]="salvando">
+        {{ salvando ? 'Salvando...' : editando ? 'Atualizar' : 'Cadastrar' }}
+      </button>
+      @if (editando || nome || idade) {
+        <button type="button" class="btn-secondary" (click)="limpar()" [disabled]="salvando">Cancelar</button>
+      }
+    </div>
+  </div>
+
+  <div class="table-card">
+    <h3>Pessoas Cadastradas</h3>
+    @if (loading) {
+      <app-loading-spinner message="Carregando..." />
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>Idade</th>
+            <th style="text-align: center">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of pessoas; track p.id) {
+            <tr>
+              <td>{{ p.id }}</td>
+              <td>{{ p.nome }}</td>
+              <td>{{ p.idade }} anos</td>
+              <td style="text-align: center">
+                <button type="button" class="btn-edit" (click)="editar(p)">Editar</button>
+                <button type="button" class="btn-delete" (click)="abrirModalExcluir(p.id, p.nome)">Excluir</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <app-confirm-modal
+    [isOpen]="modalExcluir.isOpen"
+    title="Confirmar Exclusão"
+    [message]="'Deseja excluir ' + modalExcluir.nome + '? Todas as transações vinculadas também serão apagadas.'"
+    (confirm)="confirmarExclusao()"
+    (cancel)="cancelarModal()"
+    type="danger"
+  />
+</div>

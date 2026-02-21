@@ -1,0 +1,252 @@
+@model TransacoesPageViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Transacoes";
+    var ptBr = CultureInfo.GetCultureInfo("pt-BR");
+}
+
+<h2 class="page-title">Gerenciar Transacoes</h2>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+    <div class="alert alert-success" role="alert">@Model.SuccessMessage</div>
+}
+
+<section class="card section-card">
+    <div class="card-body">
+        <h3 class="section-subtitle">@(Model.Form.Id.HasValue ? "Editar Transacao" : "Nova Transacao")</h3>
+        <form asp-action="Salvar" method="post" class="row g-3" id="transacaoForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Form.Id" />
+
+            <div class="col-md-6">
+                <label class="form-label" for="descricao">Descricao</label>
+                <input id="descricao" name="Descricao" type="text" class="form-control" maxlength="200" value="@Model.Form.Descricao" required />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label" for="valorInput">Valor</label>
+                <input id="valorInput" name="Valor" type="text" class="form-control" inputmode="decimal" value="@Model.Form.Valor" required />
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label" for="data">Data</label>
+                <input id="data" name="Data" type="date" class="form-control" value="@Model.Form.Data" required />
+            </div>
+
+            <div class="col-12">
+                <label class="form-label d-block">Tipo</label>
+                <div class="d-flex gap-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="Tipo" id="tipoDespesa" value="Despesa" @(Model.Form.Tipo == "Receita" ? "" : "checked") />
+                        <label class="form-check-label" for="tipoDespesa">Despesa</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="Tipo" id="tipoReceita" value="Receita" @(Model.Form.Tipo == "Receita" ? "checked" : "") />
+                        <label class="form-check-label" for="tipoReceita">Receita</label>
+                    </div>
+                </div>
+                <div id="minorWarning" class="small text-danger mt-2 d-none">
+                    Menores de idade so podem registrar despesas.
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="pessoaSelect">Pessoa</label>
+                <select id="pessoaSelect" name="PessoaId" class="form-select" required>
+                    <option value="">Selecione uma pessoa...</option>
+                    @foreach (var pessoa in Model.Pessoas)
+                    {
+                        var idade = pessoa.Idade ?? 0;
+                        if (Model.Form.PessoaId == pessoa.Id)
+                        {
+                            <option value="@pessoa.Id" data-idade="@idade" selected>
+                                @pessoa.Nome (@idade anos)
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@pessoa.Id" data-idade="@idade">
+                                @pessoa.Nome (@idade anos)
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label" for="categoriaSelect">Categoria (filtrada por tipo)</label>
+                <select id="categoriaSelect" name="CategoriaId" class="form-select" required>
+                    <option value="">Selecione uma categoria...</option>
+                    @foreach (var categoria in Model.Categorias)
+                    {
+                        if (Model.Form.CategoriaId == categoria.Id)
+                        {
+                            <option value="@categoria.Id" data-tipo="@categoria.Tipo" selected>
+                                @categoria.Nome (@categoria.Tipo)
+                            </option>
+                        }
+                        else
+                        {
+                            <option value="@categoria.Id" data-tipo="@categoria.Tipo">
+                                @categoria.Nome (@categoria.Tipo)
+                            </option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    @(Model.Form.Id.HasValue ? "Atualizar" : "Salvar")
+                </button>
+
+                @if (Model.Form.Id.HasValue)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar Edicao</a>
+                }
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card section-card mt-4">
+    <div class="card-body">
+        <h3 class="section-subtitle">Transacoes Cadastradas</h3>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Descricao</th>
+                        <th>Valor</th>
+                        <th>Tipo</th>
+                        <th>Data</th>
+                        <th>Pessoa</th>
+                        <th>Categoria</th>
+                        <th class="text-end">Acoes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Transacoes.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">Nenhuma transacao cadastrada.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var transacao in Model.Transacoes)
+                        {
+                            <tr>
+                                <td>@transacao.Id</td>
+                                <td>@transacao.Descricao</td>
+                                <td>@transacao.Valor.ToString("C2", ptBr)</td>
+                                <td>
+                                    <span class="badge @(transacao.Tipo == "Receita" ? "text-bg-success" : "text-bg-danger")">
+                                        @transacao.Tipo
+                                    </span>
+                                </td>
+                                <td>@transacao.Data.ToString("dd/MM/yyyy")</td>
+                                <td>@transacao.PessoaNome</td>
+                                <td>@transacao.CategoriaNome</td>
+                                <td class="text-end">
+                                    <a asp-action="Index" asp-route-editId="@transacao.Id" class="btn btn-sm btn-outline-primary me-1">Editar</a>
+
+                                    <form asp-action="Excluir" method="post" class="d-inline" onsubmit="return confirm('Deseja excluir esta transacao?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@transacao.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            const valorInput = document.getElementById("valorInput");
+            const pessoaSelect = document.getElementById("pessoaSelect");
+            const categoriaSelect = document.getElementById("categoriaSelect");
+            const tipoInputs = document.querySelectorAll("input[name='Tipo']");
+            const despesaInput = document.getElementById("tipoDespesa");
+            const receitaInput = document.getElementById("tipoReceita");
+            const minorWarning = document.getElementById("minorWarning");
+
+            function formatCurrency(rawValue) {
+                const digits = (rawValue || "").replace(/\D/g, "");
+                if (!digits) {
+                    return "";
+                }
+
+                const value = Number(digits) / 100;
+                return value.toLocaleString("pt-BR", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+            }
+
+            function getSelectedTipo() {
+                const checked = document.querySelector("input[name='Tipo']:checked");
+                return checked ? checked.value : "Despesa";
+            }
+
+            function updateMinorRule() {
+                const selectedOption = pessoaSelect.options[pessoaSelect.selectedIndex];
+                const idade = parseInt(selectedOption?.dataset?.idade || "", 10);
+                const isMinor = !Number.isNaN(idade) && idade < 18;
+
+                if (isMinor && getSelectedTipo() === "Receita") {
+                    despesaInput.checked = true;
+                }
+
+                receitaInput.disabled = isMinor;
+                minorWarning.classList.toggle("d-none", !isMinor);
+            }
+
+            function updateCategoryFilter() {
+                const tipo = getSelectedTipo();
+                Array.from(categoriaSelect.options).forEach((option) => {
+                    if (!option.value) {
+                        option.hidden = false;
+                        return;
+                    }
+
+                    const categoryType = option.dataset.tipo || "";
+                    const isVisible = categoryType === "Ambas" || categoryType === tipo;
+                    option.hidden = !isVisible;
+
+                    if (!isVisible && option.selected) {
+                        categoriaSelect.value = "";
+                    }
+                });
+            }
+
+            function syncRules() {
+                updateMinorRule();
+                updateCategoryFilter();
+            }
+
+            valorInput.addEventListener("input", function () {
+                valorInput.value = formatCurrency(valorInput.value);
+            });
+
+            pessoaSelect.addEventListener("change", syncRules);
+            tipoInputs.forEach((input) => input.addEventListener("change", syncRules));
+
+            syncRules();
+        })();
+    </script>
+}

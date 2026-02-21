@@ -1,0 +1,136 @@
+@page "/categorias"
+
+<h2 class="page-title">Gerenciar Categorias</h2>
+
+<div class="form-card">
+    <h3>@(EditandoId.HasValue ? "Editar Categoria" : "Nova Categoria")</h3>
+    @if (!string.IsNullOrEmpty(Erro))
+    {
+        <div class="erro">@Erro</div>
+    }
+    <div class="input-group">
+        <input type="text" placeholder="Nome da Categoria (ex: Salário, Alimentação...)" @bind="Nome" disabled="@Salvando" />
+    </div>
+    <div class="input-group">
+        <label>Tipo da Categoria:</label>
+        <select @bind="Tipo" disabled="@Salvando">
+            <option value="Receita">Receita (Entrada de Dinheiro)</option>
+            <option value="Despesa">Despesa (Saída de Dinheiro)</option>
+        </select>
+    </div>
+    <div class="button-group">
+        <button type="button" class="btn-primary" @onclick="Salvar" disabled="@Salvando">
+            @(Salvando ? "Salvando..." : EditandoId.HasValue ? "Atualizar" : "Cadastrar")
+        </button>
+        @if (EditandoId.HasValue || !string.IsNullOrEmpty(Nome))
+        {
+            <button type="button" class="btn-secondary" @onclick="Limpar" disabled="@Salvando">Cancelar</button>
+        }
+    </div>
+</div>
+
+<div class="table-card">
+    <h3>Categorias Cadastradas</h3>
+    @if (Loading)
+    {
+        <LoadingSpinner Message="Carregando categorias..." />
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Tipo</th>
+                    <th style="text-align: center">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (ListaCategorias.Count == 0)
+                {
+                    <tr><td colspan="4" style="text-align: center">Nenhuma categoria cadastrada.</td></tr>
+                }
+                else
+                {
+                    @foreach (var c in ListaCategorias)
+                    {
+                        <tr>
+                            <td>@c.Id</td>
+                            <td><strong>@c.Nome</strong></td>
+                            <td class="@(c.Tipo == "Receita" ? "receita" : "despesa")">@c.Tipo</td>
+                            <td style="text-align: center">
+                                <button type="button" class="btn-edit" @onclick="() => Editar(c)">Editar</button>
+                                <button type="button" class="btn-delete" @onclick="() => AbrirModalExcluir(c.Id, c.Nome)">Excluir</button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+<ConfirmModal IsOpen="@ModalExcluir.IsOpen"
+              Title="Confirmar Exclusão"
+              Message="@($"Deseja excluir a categoria {ModalExcluir.Nome}? Esta ação não pode ser desfeita.")"
+              ConfirmText="Excluir"
+              Type="danger"
+              OnConfirmCallback="ConfirmarExclusao"
+              OnCancelCallback="FecharModal" />
+
+@code {
+    private List<Categoria> ListaCategorias { get; set; } = new();
+    private string Nome = "";
+    private string Tipo = "Despesa";
+    private int? EditandoId;
+    private string Erro = "";
+    private bool Loading = true;
+    private bool Salvando = false;
+    private (bool IsOpen, int? Id, string Nome) ModalExcluir = (false, null, "");
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        Loading = true;
+        try { ListaCategorias = await Api.GetCategoriasAsync(); }
+        catch { Erro = "Erro ao carregar categorias."; }
+        Loading = false;
+    }
+
+    private async Task Salvar()
+    {
+        Erro = "";
+        if (string.IsNullOrWhiteSpace(Nome)) { Erro = "O nome da categoria é obrigatório."; return; }
+        Salvando = true;
+        try
+        {
+            if (EditandoId.HasValue)
+                await Api.UpdateCategoriaAsync(EditandoId.Value, new Categoria { Nome = Nome.Trim(), Tipo = Tipo });
+            else
+                await Api.CreateCategoriaAsync(new Categoria { Nome = Nome.Trim(), Tipo = Tipo });
+            Limpar();
+            await CarregarAsync();
+        }
+        catch (Exception ex) { Erro = ex.Message; }
+        Salvando = false;
+    }
+
+    private void Editar(Categoria c) { Nome = c.Nome; Tipo = c.Tipo; EditandoId = c.Id; }
+    private void Limpar() { Nome = ""; Tipo = "Despesa"; EditandoId = null; Erro = ""; }
+    private void AbrirModalExcluir(int id, string nome) => ModalExcluir = (true, id, nome);
+    private void FecharModal() => ModalExcluir = (false, null, "");
+
+    private async Task ConfirmarExclusao()
+    {
+        if (ModalExcluir.Id.HasValue)
+        {
+            await Api.DeleteCategoriaAsync(ModalExcluir.Id.Value);
+            FecharModal();
+            await CarregarAsync();
+        }
+    }
+
+    [Inject] private ApiService Api { get; set; } = null!;
+}

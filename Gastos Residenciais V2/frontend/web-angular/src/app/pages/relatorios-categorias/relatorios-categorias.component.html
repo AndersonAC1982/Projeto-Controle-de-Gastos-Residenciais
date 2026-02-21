@@ -1,0 +1,42 @@
+<div class="page">
+  <h2>Relatorio por Categoria</h2>
+
+  <div class="table-card">
+    @if (erro) {
+      <div class="erro">{{ erro }}</div>
+    }
+
+    @if (loading) {
+      <app-loading-spinner message="Carregando relatorio..." />
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Categoria</th>
+            <th>Tipo</th>
+            <th style="text-align: right">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (linha of linhas; track linha.categoriaId) {
+            <tr>
+              <td>{{ linha.categoriaNome }}</td>
+              <td [class.receita]="linha.tipo === 'Receita'" [class.despesa]="linha.tipo === 'Despesa'">{{ linha.tipo }}</td>
+              <td [class.receita]="linha.total >= 0" [class.despesa]="linha.total < 0" style="text-align: right">
+                {{ linha.total | currencyFormat }}
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="2" style="font-weight: 700">Total geral</td>
+            <td [class.receita]="totalGeral >= 0" [class.despesa]="totalGeral < 0" style="text-align: right; font-weight: 700">
+              {{ totalGeral | currencyFormat }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    }
+  </div>
+</div>

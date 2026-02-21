@@ -1,0 +1,19 @@
+@namespace FrontendBlazor.Layout
+@inherits LayoutComponentBase
+
+<div class="app">
+    <nav class="navbar">
+        <h1>Gastos Residenciais (Blazor)</h1>
+        <div class="nav-links">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">Pessoas</NavLink>
+            <NavLink class="nav-link" href="categorias">Categorias</NavLink>
+            <NavLink class="nav-link" href="transacoes">Transações</NavLink>
+            <NavLink class="nav-link" href="relatorios-pessoas">Relatório Pessoas</NavLink>
+            <NavLink class="nav-link" href="relatorios-categorias">Relatório Categorias</NavLink>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        @Body
+    </main>
+</div>

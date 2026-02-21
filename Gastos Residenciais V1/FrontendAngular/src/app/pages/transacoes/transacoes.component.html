@@ -1,0 +1,106 @@
+<div class="page">
+  <h2>Gerenciar Transações</h2>
+
+  <div class="form-card">
+    <h3>{{ editando ? 'Editar Transação' : 'Nova Transação' }}</h3>
+    @if (erro) {
+      <div class="erro">{{ erro }}</div>
+    }
+    <div class="input-group">
+      <label>Descrição</label>
+      <input type="text" placeholder="Ex: Aluguel, Salário..." [(ngModel)]="descricao" [disabled]="salvando" />
+    </div>
+    <div class="input-group">
+      <label>Valor (R$)</label>
+      <input type="text" placeholder="R$ 0,00" [ngModel]="valor" (ngModelChange)="maskValor($event)" [disabled]="salvando" />
+    </div>
+    <div class="input-group">
+      <label>Pessoa</label>
+      <select [(ngModel)]="pessoaId" [disabled]="salvando">
+        <option value="">Selecione uma pessoa...</option>
+        @for (p of pessoas; track p.id) {
+          <option [value]="p.id">{{ p.nome }} ({{ p.idade }} anos)</option>
+        }
+      </select>
+      @if (ehMenorDeIdade()) {
+        <small class="warn-msg">⚠️ Menores de 18 anos só podem registrar despesas.</small>
+      }
+    </div>
+    <div class="input-group">
+      <label>Tipo</label>
+      <select [(ngModel)]="tipo" [disabled]="salvando || ehMenorDeIdade()">
+        <option value="Despesa">Despesa</option>
+        @if (!ehMenorDeIdade()) {
+          <option value="Receita">Receita</option>
+        }
+      </select>
+    </div>
+    <div class="input-group">
+      <label>Categoria (Filtrada por Tipo)</label>
+      <select [(ngModel)]="categoriaId" [disabled]="salvando">
+        <option value="">Selecione uma categoria...</option>
+        @for (c of categoriasFiltradas(); track c.id) {
+          <option [value]="c.id">{{ c.nome }}</option>
+        }
+      </select>
+    </div>
+    <div class="input-group">
+      <label>Data</label>
+      <input type="date" [(ngModel)]="data" [disabled]="salvando" />
+    </div>
+    <div class="button-group">
+      <button type="button" class="btn-primary" (click)="salvar()" [disabled]="salvando">
+        {{ salvando ? 'Salvando...' : editando ? 'Atualizar' : 'Cadastrar' }}
+      </button>
+      @if (editando || descricao) {
+        <button type="button" class="btn-secondary" (click)="limpar()" [disabled]="salvando">Cancelar</button>
+      }
+    </div>
+  </div>
+
+  <div class="table-card">
+    <h3>Transações Cadastradas</h3>
+    @if (loading) {
+      <app-loading-spinner message="Carregando..." />
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Pessoa</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th style="text-align: right">Valor</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of transacoes; track t.id) {
+            <tr>
+              <td>{{ t.data | date:'dd/MM/yyyy' }}</td>
+              <td>{{ t.pessoaNome }}</td>
+              <td>{{ t.descricao }}</td>
+              <td>{{ t.categoriaNome }}</td>
+              <td [class.receita]="t.tipo === 'Receita'" [class.despesa]="t.tipo === 'Despesa'" style="text-align: right; font-weight: bold">
+                {{ t.tipo === 'Receita' ? '+' : '-' }} {{ t.valor | currencyFormat }}
+              </td>
+              <td>
+                <button type="button" class="btn-edit" (click)="editar(t)">Editar</button>
+                <button type="button" class="btn-delete" (click)="abrirModalExcluir(t.id, t.descricao)">Excluir</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <app-confirm-modal
+    [isOpen]="modalExcluir.isOpen"
+    title="Confirmar Exclusão"
+    [message]="'Deseja excluir a transação \'' + modalExcluir.descricao + '\'?'"
+    (confirm)="confirmarExclusao()"
+    (cancel)="cancelarModal()"
+    type="danger"
+  />
+</div>

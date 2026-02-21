@@ -1,0 +1,82 @@
+<div class="page">
+  <h2>Gerenciar Categorias</h2>
+
+  <div class="form-card">
+    <h3>{{ editando ? 'Editar Categoria' : 'Nova Categoria' }}</h3>
+
+    @if (erro) {
+      <div class="erro">{{ erro }}</div>
+    }
+
+    <div class="input-group">
+      <label>Nome</label>
+      <input type="text" placeholder="Ex: Salario" [(ngModel)]="nome" maxlength="50" [disabled]="salvando" />
+    </div>
+
+    <div class="input-group">
+      <label>Tipo</label>
+      <select [(ngModel)]="tipo" [disabled]="salvando">
+        <option value="Receita">Receita</option>
+        <option value="Despesa">Despesa</option>
+      </select>
+    </div>
+
+    <div class="button-group">
+      <button type="button" class="btn-primary" (click)="salvar()" [disabled]="salvando">
+        {{ salvando ? 'Salvando...' : editando ? 'Atualizar' : 'Cadastrar' }}
+      </button>
+
+      @if (editando || nome) {
+        <button type="button" class="btn-secondary" (click)="limpar()" [disabled]="salvando">Cancelar</button>
+      }
+    </div>
+  </div>
+
+  <div class="table-card">
+    <h3>Categorias cadastradas</h3>
+
+    @if (loading) {
+      <app-loading-spinner message="Carregando categorias..." />
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>Tipo</th>
+            <th style="text-align: center">Acoes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (categorias.length === 0) {
+            <tr>
+              <td colspan="4" style="text-align: center">Nenhuma categoria cadastrada.</td>
+            </tr>
+          } @else {
+            @for (c of categorias; track c.id) {
+              <tr>
+                <td>{{ c.id }}</td>
+                <td>{{ c.nome }}</td>
+                <td [class.receita]="c.tipo === 'Receita'" [class.despesa]="c.tipo === 'Despesa'">{{ c.tipo }}</td>
+                <td style="text-align: center">
+                  <button type="button" class="btn-edit" (click)="editar(c)">Editar</button>
+                  <button type="button" class="btn-delete" (click)="abrirModalExcluir(c.id, c.nome)">Excluir</button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <app-confirm-modal
+    [isOpen]="modalExcluir.isOpen"
+    title="Confirmar exclusao"
+    [message]="'Deseja excluir a categoria ' + modalExcluir.nome + '?'"
+    confirmText="Excluir"
+    (confirm)="confirmarExclusao()"
+    (cancel)="cancelarModal()"
+    type="danger"
+  />
+</div>

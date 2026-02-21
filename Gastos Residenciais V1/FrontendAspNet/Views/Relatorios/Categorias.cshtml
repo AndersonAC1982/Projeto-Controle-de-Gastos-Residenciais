@@ -1,0 +1,49 @@
+@model RelatorioCategoriasPageViewModel
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Relatorio Categorias";
+    var ptBr = CultureInfo.GetCultureInfo("pt-BR");
+}
+
+<h2 class="page-title">Relatorio de Totais por Categoria</h2>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="card section-card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Categoria</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Linhas.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="2" class="text-center text-muted">Nenhum dado para exibir.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var linha in Model.Linhas)
+                        {
+                            <tr>
+                                <td>@linha.CategoriaNome</td>
+                                <td class="@(linha.TotalGasto >= 0 ? "value-positive" : "value-negative")">
+                                    @linha.TotalGasto.ToString("C2", ptBr)
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

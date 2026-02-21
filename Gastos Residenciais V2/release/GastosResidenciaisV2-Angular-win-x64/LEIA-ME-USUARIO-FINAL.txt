@@ -1,0 +1,31 @@
+GASTOS RESIDENCIAIS V2 - GUIA RAPIDO
+====================================
+
+1) Como iniciar
+---------------
+- Abra a pasta do sistema.
+- Execute o arquivo: iniciar-v2-angular.bat
+- O navegador sera aberto em: http://localhost:5191
+
+2) Como usar
+------------
+- Use o menu superior para acessar:
+  Pessoas, Categorias, Transacoes e Relatorios.
+- Todas as alteracoes ficam salvas localmente no arquivo do banco.
+
+3) Como encerrar
+----------------
+- Feche a janela do terminal que abriu com o sistema
+  (ou pressione Ctrl + C nessa janela).
+
+4) Backup dos dados
+-------------------
+- O banco local e o arquivo: gastos_v2.db
+- Para backup, feche o sistema e copie esse arquivo para outro local.
+
+5) Observacoes importantes
+--------------------------
+- Este pacote ja contem o backend e o frontend integrados.
+- Nao precisa instalar Node.js para executar esta versao final.
+- Se a porta 5191 estiver em uso por outro programa, feche o programa
+  que estiver usando essa porta e execute novamente.

@@ -1,0 +1,94 @@
+@model PessoasPageViewModel
+
+@{
+    ViewData["Title"] = "Pessoas";
+}
+
+<h2 class="page-title">Gerenciar Pessoas</h2>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Model.SuccessMessage))
+{
+    <div class="alert alert-success" role="alert">@Model.SuccessMessage</div>
+}
+
+<section class="card section-card">
+    <div class="card-body">
+        <h3 class="section-subtitle">@(Model.Form.Id.HasValue ? "Editar Pessoa" : "Nova Pessoa")</h3>
+        <form asp-action="Salvar" method="post" class="row g-3">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Form.Id" />
+
+            <div class="col-md-8">
+                <label class="form-label" for="nome">Nome</label>
+                <input id="nome" name="Nome" type="text" class="form-control" value="@Model.Form.Nome" maxlength="200" required />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="idade">Idade</label>
+                <input id="idade" name="Idade" type="number" class="form-control" min="0" max="150" value="@Model.Form.Idade" required />
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    @(Model.Form.Id.HasValue ? "Atualizar" : "Salvar")
+                </button>
+
+                @if (Model.Form.Id.HasValue)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancelar Edicao</a>
+                }
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card section-card mt-4">
+    <div class="card-body">
+        <h3 class="section-subtitle">Pessoas Cadastradas</h3>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>Idade</th>
+                        <th class="text-end">Acoes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Pessoas.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">Nenhuma pessoa cadastrada.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var pessoa in Model.Pessoas)
+                        {
+                            <tr>
+                                <td>@pessoa.Id</td>
+                                <td><strong>@pessoa.Nome</strong></td>
+                                <td>@pessoa.Idade</td>
+                                <td class="text-end">
+                                    <a asp-action="Index" asp-route-editId="@pessoa.Id" class="btn btn-sm btn-outline-primary me-1">Editar</a>
+
+                                    <form asp-action="Excluir" method="post" class="d-inline" onsubmit="return confirm('Deseja excluir esta pessoa?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@pessoa.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

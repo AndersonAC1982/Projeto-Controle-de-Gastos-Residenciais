@@ -1,0 +1,66 @@
+@page "/relatorios-pessoas"
+
+<h2 class="page-title">Relatório de Totais por Pessoa</h2>
+
+<div class="table-card">
+    @if (!string.IsNullOrEmpty(Erro))
+    {
+        <div class="erro">@Erro</div>
+    }
+    @if (Loading)
+    {
+        <LoadingSpinner Message="Carregando relatório..." />
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Pessoa</th>
+                    <th style="text-align: right">Saldo Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linha in Linhas)
+                {
+                    <tr>
+                        <td>@linha.PessoaNome</td>
+                        <td class="@(linha.SaldoTotal > 0 ? "receita" : linha.SaldoTotal < 0 ? "despesa" : "")" style="text-align: right; font-weight: bold">
+                            @Masks.FormatCurrency(linha.SaldoTotal)
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td style="font-weight: bold">Total Geral</td>
+                    <td class="@(TotalGeral >= 0 ? "receita" : "despesa")" style="text-align: right; font-weight: bold">
+                        @Masks.FormatCurrency(TotalGeral)
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    }
+</div>
+
+@code {
+    private List<LinhaRelatorioPessoa> Linhas { get; set; } = new();
+    private string Erro = "";
+    private bool Loading = true;
+    private decimal TotalGeral => Linhas.Sum(l => l.SaldoTotal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Linhas = await Api.GetRelatorioPessoasAsync();
+        }
+        catch
+        {
+            Erro = "Erro ao carregar relatório de pessoas.";
+        }
+        Loading = false;
+    }
+
+    [Inject] private ApiService Api { get; set; } = null!;
+}

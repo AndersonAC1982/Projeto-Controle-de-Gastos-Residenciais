@@ -1,0 +1,159 @@
+@page "/"
+@page "/pessoas"
+
+<h2 class="page-title">Gerenciar Pessoas</h2>
+
+<div class="form-card">
+    <h3>@(EditandoId.HasValue ? "Editar Pessoa" : "Nova Pessoa")</h3>
+    @if (!string.IsNullOrEmpty(Erro))
+    {
+        <div class="erro">@Erro</div>
+    }
+    <div class="input-group">
+        <label>Nome Completo</label>
+        <input type="text" placeholder="Ex: João Silva" @bind="Nome" maxlength="200" disabled="@Salvando" />
+    </div>
+    <div class="input-group">
+        <label>Idade</label>
+        <input type="number" placeholder="Ex: 25" @bind="IdadeStr" disabled="@Salvando" />
+    </div>
+    <div class="button-group">
+        <button type="button" class="btn-primary" @onclick="Salvar" disabled="@Salvando">
+            @(Salvando ? "Salvando..." : EditandoId.HasValue ? "Atualizar" : "Cadastrar")
+        </button>
+        @if (EditandoId.HasValue || !string.IsNullOrEmpty(Nome) || !string.IsNullOrEmpty(IdadeStr))
+        {
+            <button type="button" class="btn-secondary" @onclick="Limpar" disabled="@Salvando">Cancelar</button>
+        }
+    </div>
+</div>
+
+<div class="table-card">
+    <h3>Pessoas Cadastradas</h3>
+    @if (Loading)
+    {
+        <LoadingSpinner Message="Carregando..." />
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>Idade</th>
+                    <th style="text-align: center">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in ListaPessoas)
+                {
+                    <tr>
+                        <td>@p.Id</td>
+                        <td>@p.Nome</td>
+                        <td>@p.Idade anos</td>
+                        <td style="text-align: center">
+                            <button type="button" class="btn-edit" @onclick="() => Editar(p)">Editar</button>
+                            <button type="button" class="btn-delete" @onclick="() => AbrirModalExcluir(p.Id, p.Nome)">Excluir</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+<ConfirmModal IsOpen="@ModalExcluir.IsOpen"
+              Title="Confirmar Exclusão"
+              Message="@($"Deseja excluir {ModalExcluir.Nome}? Todas as transações vinculadas também serão apagadas.")"
+              ConfirmText="Excluir"
+              Type="danger"
+              OnConfirmCallback="ConfirmarExclusao"
+              OnCancelCallback="FecharModal" />
+
+@code {
+    private List<Pessoa> ListaPessoas { get; set; } = new();
+    private string Nome = "";
+    private string IdadeStr = "";
+    private int? EditandoId;
+    private string Erro = "";
+    private bool Loading = true;
+    private bool Salvando = false;
+    private (bool IsOpen, int? Id, string Nome) ModalExcluir = (false, null, "");
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        Loading = true;
+        try
+        {
+            ListaPessoas = await Api.GetPessoasAsync();
+        }
+        catch
+        {
+            Erro = "Erro ao carregar pessoas.";
+        }
+        Loading = false;
+    }
+
+    private async Task Salvar()
+    {
+        Erro = "";
+        if (string.IsNullOrWhiteSpace(Nome)) { Erro = "O nome é obrigatório."; return; }
+        if (!int.TryParse(IdadeStr, out var idade) || idade < 0 || idade > 150)
+        {
+            Erro = "Informe uma idade válida (0 a 150).";
+            return;
+        }
+        Salvando = true;
+        try
+        {
+            if (EditandoId.HasValue)
+            {
+                await Api.UpdatePessoaAsync(EditandoId.Value, new Pessoa { Nome = Nome.Trim(), Idade = idade });
+            }
+            else
+            {
+                await Api.CreatePessoaAsync(new Pessoa { Nome = Nome.Trim(), Idade = idade });
+            }
+            Limpar();
+            await CarregarAsync();
+        }
+        catch (Exception ex)
+        {
+            Erro = ex.Message;
+        }
+        Salvando = false;
+    }
+
+    private void Editar(Pessoa p)
+    {
+        Nome = p.Nome;
+        IdadeStr = p.Idade.ToString();
+        EditandoId = p.Id;
+    }
+
+    private void Limpar()
+    {
+        Nome = "";
+        IdadeStr = "";
+        EditandoId = null;
+        Erro = "";
+    }
+
+    private void AbrirModalExcluir(int id, string nome) => ModalExcluir = (true, id, nome);
+    private void FecharModal() => ModalExcluir = (false, null, "");
+
+    private async Task ConfirmarExclusao()
+    {
+        if (ModalExcluir.Id.HasValue)
+        {
+            await Api.DeletePessoaAsync(ModalExcluir.Id.Value);
+            FecharModal();
+            await CarregarAsync();
+        }
+    }
+
+    [Inject] private ApiService Api { get; set; } = null!;
+}

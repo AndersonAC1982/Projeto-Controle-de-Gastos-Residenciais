@@ -1,0 +1,228 @@
+@page "/transacoes"
+
+<h2 class="page-title">Gerenciar Transações</h2>
+
+<div class="form-card">
+    <h3>@(EditandoId.HasValue ? "Editar Transação" : "Nova Transação")</h3>
+    @if (!string.IsNullOrEmpty(Erro))
+    {
+        <div class="erro">@Erro</div>
+    }
+    <div class="input-group">
+        <label>Descrição</label>
+        <input type="text" placeholder="Ex: Aluguel, Salário..." @bind="Descricao" disabled="@Salvando" />
+    </div>
+    <div class="input-group">
+        <label>Valor (R$)</label>
+        <input type="text" placeholder="R$ 0,00" value="@Valor" @oninput="OnValorInput" disabled="@Salvando" />
+    </div>
+    <div class="input-group">
+        <label>Pessoa</label>
+        <select @bind="PessoaIdStr" disabled="@Salvando">
+            <option value="">Selecione uma pessoa...</option>
+            @foreach (var p in ListaPessoas)
+            {
+                <option value="@p.Id">@p.Nome (@p.Idade anos)</option>
+            }
+        </select>
+        @if (EhMenorDeIdade)
+        {
+            <small class="warn-msg">⚠️ Menores de 18 anos só podem registrar despesas.</small>
+        }
+    </div>
+    <div class="input-group">
+        <label>Tipo</label>
+        <select @bind="Tipo" disabled="@(Salvando || EhMenorDeIdade)">
+            <option value="Despesa">Despesa</option>
+            @if (!EhMenorDeIdade)
+            {
+                <option value="Receita">Receita</option>
+            }
+        </select>
+    </div>
+    <div class="input-group">
+        <label>Categoria (Filtrada por Tipo)</label>
+        <select @bind="CategoriaIdStr" disabled="@Salvando">
+            <option value="">Selecione uma categoria...</option>
+            @foreach (var c in CategoriasFiltradas)
+            {
+                <option value="@c.Id">@c.Nome</option>
+            }
+        </select>
+    </div>
+    <div class="input-group">
+        <label>Data</label>
+        <input type="date" value="@Data" @onchange="OnDataChange" disabled="@Salvando" />
+    </div>
+    <div class="button-group">
+        <button type="button" class="btn-primary" @onclick="Salvar" disabled="@Salvando">
+            @(Salvando ? "Salvando..." : EditandoId.HasValue ? "Atualizar" : "Cadastrar")
+        </button>
+        @if (EditandoId.HasValue || !string.IsNullOrEmpty(Descricao))
+        {
+            <button type="button" class="btn-secondary" @onclick="Limpar" disabled="@Salvando">Cancelar</button>
+        }
+    </div>
+</div>
+
+<div class="table-card">
+    <h3>Transações Cadastradas</h3>
+    @if (Loading)
+    {
+        <LoadingSpinner Message="Carregando..." />
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Pessoa</th>
+                    <th>Descrição</th>
+                    <th>Categoria</th>
+                    <th style="text-align: right">Valor</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in ListaTransacoes)
+                {
+                    <tr>
+                        <td>@FormatDate(t.Data)</td>
+                        <td>@t.PessoaNome</td>
+                        <td>@t.Descricao</td>
+                        <td>@t.CategoriaNome</td>
+                        <td class="@(t.Tipo == "Receita" ? "receita" : "despesa")" style="text-align: right; font-weight: bold">
+                            @(t.Tipo == "Receita" ? "+" : "-") @Masks.FormatCurrency(t.Valor)
+                        </td>
+                        <td>
+                            <button type="button" class="btn-edit" @onclick="() => Editar(t)">Editar</button>
+                            <button type="button" class="btn-delete" @onclick="() => AbrirModalExcluir(t.Id, t.Descricao)">Excluir</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+<ConfirmModal IsOpen="@ModalExcluir.IsOpen"
+              Title="Confirmar Exclusão"
+              Message="@($"Deseja excluir a transação \"{ModalExcluir.Descricao}\"?")"
+              ConfirmText="Excluir"
+              Type="danger"
+              OnConfirmCallback="ConfirmarExclusao"
+              OnCancelCallback="FecharModal" />
+
+@code {
+    private List<Transacao> ListaTransacoes { get; set; } = new();
+    private List<Pessoa> ListaPessoas { get; set; } = new();
+    private List<Categoria> ListaCategorias { get; set; } = new();
+    private string Descricao = "";
+    private string Valor = "";
+    private string Tipo = "Despesa";
+    private string Data = "";
+    private void OnDataChange(ChangeEventArgs e) => Data = e.Value?.ToString() ?? "";
+    private string PessoaIdStr = "";
+    private string CategoriaIdStr = "";
+    private int? EditandoId;
+    private string Erro = "";
+    private bool Loading = true;
+    private bool Salvando = false;
+    private (bool IsOpen, int? Id, string Descricao) ModalExcluir = (false, null, "");
+
+    private bool EhMenorDeIdade => (ListaPessoas.FirstOrDefault(p => p.Id.ToString() == PessoaIdStr)?.Idade ?? 0) < 18;
+    private IEnumerable<Categoria> CategoriasFiltradas =>
+        ListaCategorias.Where(c => c.Tipo == "Ambas" || c.Tipo == Tipo);
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        Loading = true;
+        Erro = "";
+        try
+        {
+            ListaTransacoes = await Api.GetTransacoesAsync();
+            ListaPessoas = await Api.GetPessoasAsync();
+            ListaCategorias = await Api.GetCategoriasAsync();
+        }
+        catch { Erro = "Erro ao carregar dados."; }
+        Loading = false;
+    }
+
+    private void OnValorInput(ChangeEventArgs e)
+    {
+        Valor = Masks.MaskCurrency(e.Value?.ToString() ?? "");
+    }
+
+    private static string FormatDate(string data)
+    {
+        if (string.IsNullOrEmpty(data)) return "";
+        if (DateTime.TryParse(data, out var dt)) return dt.ToString("dd/MM/yyyy");
+        return data;
+    }
+
+    private async Task Salvar()
+    {
+        Erro = "";
+        var valorNum = Masks.UnmaskCurrency(Valor);
+        if (!int.TryParse(PessoaIdStr, out var pessoaId)) { Erro = "Selecione uma pessoa."; return; }
+        if (!int.TryParse(CategoriaIdStr, out var categoriaId)) { Erro = "Selecione uma categoria."; return; }
+        Salvando = true;
+        try
+        {
+            var dados = new
+            {
+                descricao = Descricao.Trim(),
+                valor = valorNum,
+                tipo = Tipo,
+                data = Data,
+                pessoaId,
+                categoriaId
+            };
+            if (EditandoId.HasValue)
+            {
+                var updatePayload = new { id = EditandoId.Value, descricao = dados.descricao, valor = dados.valor, tipo = dados.tipo, data = dados.data, pessoaId = dados.pessoaId, categoriaId = dados.categoriaId };
+                await Api.UpdateTransacaoAsync(EditandoId.Value, updatePayload);
+            }
+            else
+                await Api.CreateTransacaoAsync(dados);
+            Limpar();
+            await CarregarAsync();
+        }
+        catch (Exception ex) { Erro = ex.Message; }
+        Salvando = false;
+    }
+
+    private void Editar(Transacao t)
+    {
+        Descricao = t.Descricao;
+        Valor = Masks.FormatCurrency(t.Valor);
+        Tipo = t.Tipo;
+        Data = t.Data.Length > 10 ? t.Data[..10] : t.Data;
+        PessoaIdStr = t.PessoaId.ToString();
+        CategoriaIdStr = t.CategoriaId.ToString();
+        EditandoId = t.Id;
+    }
+
+    private void Limpar()
+    {
+        Descricao = ""; Valor = ""; Tipo = "Despesa"; Data = ""; PessoaIdStr = ""; CategoriaIdStr = ""; EditandoId = null; Erro = "";
+    }
+
+    private void AbrirModalExcluir(int id, string desc) => ModalExcluir = (true, id, desc);
+    private void FecharModal() => ModalExcluir = (false, null, "");
+
+    private async Task ConfirmarExclusao()
+    {
+        if (ModalExcluir.Id.HasValue)
+        {
+            await Api.DeleteTransacaoAsync(ModalExcluir.Id.Value);
+            FecharModal();
+            await CarregarAsync();
+        }
+    }
+
+    [Inject] private ApiService Api { get; set; } = null!;
+}

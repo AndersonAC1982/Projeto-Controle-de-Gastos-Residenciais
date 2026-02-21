@@ -1,0 +1,16 @@
+<div class="app">
+  <nav class="navbar">
+    <h1>Gastos Residenciais V2</h1>
+    <div class="nav-links">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Pessoas</a>
+      <a routerLink="/categorias" routerLinkActive="active">Categorias</a>
+      <a routerLink="/transacoes" routerLinkActive="active">Transacoes</a>
+      <a routerLink="/relatorios-pessoas" routerLinkActive="active">Relatorio Pessoas</a>
+      <a routerLink="/relatorios-categorias" routerLinkActive="active">Relatorio Categorias</a>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <router-outlet />
+  </main>
+</div>

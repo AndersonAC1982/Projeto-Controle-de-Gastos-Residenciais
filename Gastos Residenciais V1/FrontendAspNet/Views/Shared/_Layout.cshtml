@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Gastos Residenciais ASP.NET</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/FrontendAspNet.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar mb-4">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" asp-controller="Pessoas" asp-action="Index">
+                    Gastos Residenciais ASP.NET
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav"
+                        aria-expanded="false" aria-label="Alternar navegacao">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav ms-auto gap-lg-2">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Pessoas" asp-action="Index">Pessoas</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Categorias" asp-action="Index">Categorias</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Transacoes" asp-action="Index">Transacoes</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Relatorios" asp-action="Pessoas">Relatorio Pessoas</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Relatorios" asp-action="Categorias">Relatorio Categorias</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container pb-4">
+        @RenderBody()
+    </main>
+
+    <footer class="footer py-3">
+        <div class="container small text-center text-muted">
+            Frontend ASP.NET MVC consumindo a API de Gastos Residenciais
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
